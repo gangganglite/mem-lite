@@ -1,0 +1,753 @@
+{
+  "version": "2.2.1",
+  "commit": "01e71093f862b7a76d83384433f7be3a955da06e",
+  "cases": {
+    "missing_scope": {
+      "method": "add",
+      "input": {
+        "messages": "喝咖啡不加糖",
+        "infer": false
+      },
+      "error": {
+        "type": "ValidationError",
+        "message": "At least one of 'user_id', 'agent_id', or 'run_id' must be provided."
+      },
+      "state": {
+        "vectors": 0,
+        "history": 0,
+        "messages": 0,
+        "embed": 0,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "top_level_id": {
+      "method": "search",
+      "input": {
+        "query": "拿铁要加糖吗？",
+        "user_id": "u1"
+      },
+      "error": {
+        "type": "ValueError",
+        "message": "Top-level entity parameters frozenset({'user_id'}) are not supported in search(). Use filters={'user_id': '...'} instead."
+      },
+      "state": {
+        "vectors": 0,
+        "history": 0,
+        "messages": 0,
+        "embed": 0,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "blank_query": {
+      "method": "search",
+      "input": {
+        "query": "  ",
+        "filters": {
+          "user_id": "u1"
+        }
+      },
+      "error": {
+        "type": "ValueError",
+        "message": "Invalid query: cannot be empty or whitespace-only."
+      },
+      "state": {
+        "vectors": 0,
+        "history": 0,
+        "messages": 0,
+        "embed": 0,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "system": {
+      "method": "add",
+      "input": {
+        "messages": [
+          {
+            "role": "system",
+            "content": "喝咖啡不加糖"
+          }
+        ],
+        "infer": false,
+        "user_id": "u1",
+        "run_id": "r1"
+      },
+      "output": {
+        "results": []
+      },
+      "state": {
+        "vectors": 0,
+        "history": 0,
+        "messages": 0,
+        "embed": 0,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "add_a": {
+      "method": "add",
+      "input": {
+        "messages": "喝咖啡不加糖",
+        "infer": false,
+        "user_id": "u1",
+        "run_id": "r1",
+        "metadata": {
+          "user_id": "u2",
+          "agent_id": "ignored",
+          "category": "饮品"
+        }
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id1",
+            "memory": "喝咖啡不加糖",
+            "event": "ADD",
+            "actor_id": null,
+            "role": "user"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 1,
+        "history": 1,
+        "messages": 0,
+        "embed": 1,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "get_a": {
+      "method": "get",
+      "input": {
+        "memory_id": "id1"
+      },
+      "output": {
+        "id": "id1",
+        "memory": "喝咖啡不加糖",
+        "hash": "51f9bf1486ccf730e57f2f833e09328c",
+        "metadata": {
+          "category": "饮品"
+        },
+        "score": null,
+        "created_at": "t1",
+        "updated_at": "t1",
+        "user_id": "u1",
+        "run_id": "r1",
+        "role": "user"
+      },
+      "state": {
+        "vectors": 1,
+        "history": 1,
+        "messages": 0,
+        "embed": 1,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "empty_u2": {
+      "method": "search",
+      "input": {
+        "query": "拿铁要加糖吗？",
+        "filters": {
+          "user_id": "u2"
+        }
+      },
+      "output": {
+        "results": []
+      },
+      "state": {
+        "vectors": 1,
+        "history": 1,
+        "messages": 0,
+        "embed": 2,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "other_run": {
+      "method": "search",
+      "input": {
+        "query": "拿铁要加糖吗？",
+        "filters": {
+          "user_id": "u1",
+          "run_id": "r2"
+        }
+      },
+      "output": {
+        "results": []
+      },
+      "state": {
+        "vectors": 1,
+        "history": 1,
+        "messages": 0,
+        "embed": 3,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "add_b": {
+      "method": "add",
+      "input": {
+        "messages": "喜欢徒步",
+        "infer": false,
+        "user_id": "u1",
+        "run_id": "r1"
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id2",
+            "memory": "喜欢徒步",
+            "event": "ADD",
+            "actor_id": null,
+            "role": "user"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 2,
+        "history": 2,
+        "messages": 0,
+        "embed": 4,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "add_c": {
+      "method": "add",
+      "input": {
+        "messages": "喝咖啡加糖",
+        "infer": false,
+        "user_id": "u2"
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id3",
+            "memory": "喝咖啡加糖",
+            "event": "ADD",
+            "actor_id": null,
+            "role": "user"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 3,
+        "history": 3,
+        "messages": 0,
+        "embed": 5,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "list_u1": {
+      "method": "get_all",
+      "input": {
+        "filters": {
+          "user_id": "u1"
+        }
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id1",
+            "memory": "喝咖啡不加糖",
+            "hash": "51f9bf1486ccf730e57f2f833e09328c",
+            "metadata": {
+              "category": "饮品"
+            },
+            "created_at": "t1",
+            "updated_at": "t1",
+            "user_id": "u1",
+            "run_id": "r1",
+            "role": "user"
+          },
+          {
+            "id": "id2",
+            "memory": "喜欢徒步",
+            "hash": "a6ccce390824f2a7bdcc1a38c40050fb",
+            "metadata": null,
+            "created_at": "t2",
+            "updated_at": "t2",
+            "user_id": "u1",
+            "run_id": "r1",
+            "role": "user"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 3,
+        "history": 3,
+        "messages": 0,
+        "embed": 5,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "top_u1": {
+      "method": "search",
+      "input": {
+        "query": "拿铁要加糖吗？",
+        "filters": {
+          "user_id": "u1"
+        },
+        "top_k": 1,
+        "explain": true
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id1",
+            "memory": "喝咖啡不加糖",
+            "hash": "51f9bf1486ccf730e57f2f833e09328c",
+            "metadata": {
+              "category": "饮品"
+            },
+            "score": 0.800000011920929,
+            "created_at": "t1",
+            "updated_at": "t1",
+            "user_id": "u1",
+            "run_id": "r1",
+            "role": "user",
+            "score_details": {
+              "semantic_score": 0.800000011920929,
+              "bm25_score": 0.0,
+              "entity_boost": 0.0,
+              "raw_score": 0.800000011920929,
+              "max_possible_score": 1.0,
+              "final_score": 0.800000011920929,
+              "threshold": 0.1
+            }
+          }
+        ]
+      },
+      "state": {
+        "vectors": 3,
+        "history": 3,
+        "messages": 0,
+        "embed": 6,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "top_u2": {
+      "method": "search",
+      "input": {
+        "query": "拿铁要加糖吗？",
+        "filters": {
+          "user_id": "u2"
+        },
+        "top_k": 1,
+        "explain": true
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id3",
+            "memory": "喝咖啡加糖",
+            "hash": "629f1251002d7172ea16ffbc8bf0b4b5",
+            "metadata": null,
+            "score": 1.0,
+            "created_at": "t3",
+            "updated_at": "t3",
+            "user_id": "u2",
+            "role": "user",
+            "score_details": {
+              "semantic_score": 1.0,
+              "bm25_score": 0.0,
+              "entity_boost": 0.0,
+              "raw_score": 1.0,
+              "max_possible_score": 1.0,
+              "final_score": 1.0,
+              "threshold": 0.1
+            }
+          }
+        ]
+      },
+      "state": {
+        "vectors": 3,
+        "history": 3,
+        "messages": 0,
+        "embed": 7,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "rank_u1": {
+      "method": "search",
+      "input": {
+        "query": "拿铁要加糖吗？",
+        "filters": {
+          "user_id": "u1"
+        },
+        "threshold": 0.0,
+        "top_k": 2
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id1",
+            "memory": "喝咖啡不加糖",
+            "hash": "51f9bf1486ccf730e57f2f833e09328c",
+            "metadata": {
+              "category": "饮品"
+            },
+            "score": 0.800000011920929,
+            "created_at": "t1",
+            "updated_at": "t1",
+            "user_id": "u1",
+            "run_id": "r1",
+            "role": "user"
+          },
+          {
+            "id": "id2",
+            "memory": "喜欢徒步",
+            "hash": "a6ccce390824f2a7bdcc1a38c40050fb",
+            "metadata": null,
+            "score": 0.0,
+            "created_at": "t2",
+            "updated_at": "t2",
+            "user_id": "u1",
+            "run_id": "r1",
+            "role": "user"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 3,
+        "history": 3,
+        "messages": 0,
+        "embed": 8,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "threshold_equal": {
+      "method": "search",
+      "input": {
+        "query": "拿铁要加糖吗？",
+        "filters": {
+          "user_id": "u2"
+        },
+        "threshold": 1.0
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id3",
+            "memory": "喝咖啡加糖",
+            "hash": "629f1251002d7172ea16ffbc8bf0b4b5",
+            "metadata": null,
+            "score": 1.0,
+            "created_at": "t3",
+            "updated_at": "t3",
+            "user_id": "u2",
+            "role": "user"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 3,
+        "history": 3,
+        "messages": 0,
+        "embed": 9,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "top_zero": {
+      "method": "search",
+      "input": {
+        "query": "拿铁要加糖吗？",
+        "filters": {
+          "user_id": "u1"
+        },
+        "top_k": 0
+      },
+      "output": {
+        "results": []
+      },
+      "state": {
+        "vectors": 3,
+        "history": 3,
+        "messages": 0,
+        "embed": 10,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "duplicate": {
+      "method": "add",
+      "input": {
+        "messages": "喝咖啡不加糖",
+        "infer": false,
+        "user_id": "u1",
+        "run_id": "r1"
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id4",
+            "memory": "喝咖啡不加糖",
+            "event": "ADD",
+            "actor_id": null,
+            "role": "user"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 4,
+        "history": 4,
+        "messages": 0,
+        "embed": 11,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "update": {
+      "method": "update",
+      "input": {
+        "memory_id": "id1",
+        "text": "喜欢徒步"
+      },
+      "output": {
+        "message": "Memory updated successfully!"
+      },
+      "state": {
+        "vectors": 4,
+        "history": 5,
+        "messages": 0,
+        "embed": 12,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "after_update": {
+      "method": "get",
+      "input": {
+        "memory_id": "id1"
+      },
+      "output": {
+        "id": "id1",
+        "memory": "喜欢徒步",
+        "hash": "a6ccce390824f2a7bdcc1a38c40050fb",
+        "metadata": {
+          "category": "饮品"
+        },
+        "score": null,
+        "created_at": "t1",
+        "updated_at": "t4",
+        "user_id": "u1",
+        "run_id": "r1",
+        "role": "user"
+      },
+      "state": {
+        "vectors": 4,
+        "history": 5,
+        "messages": 0,
+        "embed": 12,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "delete": {
+      "method": "delete",
+      "input": {
+        "memory_id": "id1"
+      },
+      "output": {
+        "message": "Memory deleted successfully!"
+      },
+      "state": {
+        "vectors": 3,
+        "history": 6,
+        "messages": 0,
+        "embed": 12,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "after_delete": {
+      "method": "get",
+      "input": {
+        "memory_id": "id1"
+      },
+      "output": null,
+      "state": {
+        "vectors": 3,
+        "history": 6,
+        "messages": 0,
+        "embed": 12,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "history": {
+      "method": "history",
+      "input": {
+        "memory_id": "id1"
+      },
+      "output": [
+        {
+          "id": "id5",
+          "memory_id": "id1",
+          "old_memory": null,
+          "new_memory": "喝咖啡不加糖",
+          "event": "ADD",
+          "created_at": "t1",
+          "updated_at": "t1",
+          "is_deleted": false,
+          "actor_id": null,
+          "role": "user"
+        },
+        {
+          "id": "id6",
+          "memory_id": "id1",
+          "old_memory": "喝咖啡不加糖",
+          "new_memory": "喜欢徒步",
+          "event": "UPDATE",
+          "created_at": "t1",
+          "updated_at": "t4",
+          "is_deleted": false,
+          "actor_id": null,
+          "role": "user"
+        },
+        {
+          "id": "id7",
+          "memory_id": "id1",
+          "old_memory": "喜欢徒步",
+          "new_memory": null,
+          "event": "DELETE",
+          "created_at": "t1",
+          "updated_at": "t5",
+          "is_deleted": true,
+          "actor_id": null,
+          "role": "user"
+        }
+      ],
+      "state": {
+        "vectors": 3,
+        "history": 6,
+        "messages": 0,
+        "embed": 12,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "delete_u1": {
+      "method": "delete_all",
+      "input": {
+        "user_id": "u1"
+      },
+      "output": {
+        "message": "Memories deleted successfully!"
+      },
+      "state": {
+        "vectors": 1,
+        "history": 8,
+        "messages": 0,
+        "embed": 12,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "empty_u1": {
+      "method": "get_all",
+      "input": {
+        "filters": {
+          "user_id": "u1"
+        }
+      },
+      "output": {
+        "results": []
+      },
+      "state": {
+        "vectors": 1,
+        "history": 8,
+        "messages": 0,
+        "embed": 12,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "retained_u2": {
+      "method": "get_all",
+      "input": {
+        "filters": {
+          "user_id": "u2"
+        }
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id3",
+            "memory": "喝咖啡加糖",
+            "hash": "629f1251002d7172ea16ffbc8bf0b4b5",
+            "metadata": null,
+            "created_at": "t3",
+            "updated_at": "t3",
+            "user_id": "u2",
+            "role": "user"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 1,
+        "history": 8,
+        "messages": 0,
+        "embed": 12,
+        "embed_batch": 0,
+        "llm": 0
+      }
+    },
+    "infer": {
+      "method": "add",
+      "input": {
+        "messages": "我喜欢喝茶",
+        "infer": true,
+        "user_id": "u1",
+        "run_id": "r1"
+      },
+      "output": {
+        "results": [
+          {
+            "id": "id8",
+            "memory": "用户喜欢喝茶",
+            "event": "ADD"
+          }
+        ]
+      },
+      "state": {
+        "vectors": 2,
+        "history": 9,
+        "messages": 1,
+        "embed": 13,
+        "embed_batch": 1,
+        "llm": 1
+      }
+    },
+    "infer_again": {
+      "method": "add",
+      "input": {
+        "messages": "我喜欢喝茶",
+        "infer": true,
+        "user_id": "u1",
+        "run_id": "r1"
+      },
+      "output": {
+        "results": []
+      },
+      "state": {
+        "vectors": 2,
+        "history": 9,
+        "messages": 2,
+        "embed": 14,
+        "embed_batch": 2,
+        "llm": 2
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+[project]
+name = "mem-lite-reference"
+version = "0.0.1"
+requires-python = ">=3.11,<3.12"
+dependencies = ["mem0ai==2.2.1"]
+
+[tool.uv.sources]
+mem0ai = { path = "../../mem0", editable = true }

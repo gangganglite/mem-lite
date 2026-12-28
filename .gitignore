@@ -5,6 +5,7 @@
 .DS_Store
 Thumbs.db
 *.swp
+*.tmp
 
 # Python 虚拟环境和缓存
 .venv/
