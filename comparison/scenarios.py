@@ -59,8 +59,12 @@ NAMES = tuple(name for name, _, _ in STEPS)
 
 def exercise(memory, observe, progress):
     """同轮复用原始 ID，独立保存入参、返回值和观测时刻的状态。"""
+    return exercise_steps(memory, observe, progress, STEPS)
+
+
+def exercise_steps(memory, observe, progress, steps):
     records = {}
-    for step, (name, method, template) in enumerate(STEPS, 1):
+    for step, (name, method, template) in enumerate(steps, 1):
         progress("start", step, name)
         params = deepcopy(template)
         if template.get("memory_id") is ORIGINAL:

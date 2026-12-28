@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
@@ -61,7 +62,8 @@ def observe(memory):
     }
 
 
-def collect(folder, revision):
+@contextmanager
+def reference_memory(folder, vectors):
     # 在导入 SDK 之前隔离配置，避免读取已有记忆或写入个人目录。
     os.environ.update(MEM0_DIR=str(folder), MEM0_TELEMETRY="false", HOME=str(folder))
     import mem0
@@ -72,10 +74,10 @@ def collect(folder, revision):
     violations = []
 
     def vector(text, *args, **kwargs):
-        if text not in VECTORS:
+        if text not in vectors:
             violations.append(f"缺少实验输入 {text!r}")
             raise Incomplete(violations[-1])
-        return VECTORS[text].copy()
+        return vectors[text].copy()
 
     embedder = Mock(spec=["embed", "embed_batch"])
     embedder.embed.side_effect = vector
@@ -106,14 +108,20 @@ def collect(folder, revision):
                     raise Incomplete(violations[0])
                 return check_state(observe(memory), "采集")
 
-            records = exercise(memory, read_state, progress)
+            yield memory, read_state
+            if violations:
+                raise Incomplete(violations[0])
         finally:
             try:
                 memory.vector_store.client.close()
             except Exception as exc:
                 raise Incomplete(f"清理 Qdrant 失败，{exc}") from exc
 
-    snapshot = {"version": mem0.__version__, "commit": revision, "cases": normalize(records)}
+
+def collect(folder, revision):
+    with reference_memory(folder, VECTORS) as (memory, read_state):
+        records = exercise(memory, read_state, progress)
+    snapshot = {"version": VERSION, "commit": revision, "cases": normalize(records)}
     check_snapshot(snapshot)
     return snapshot
 
@@ -134,7 +142,18 @@ def main():
         phase = "初始化与采集"
         # 父进程指定临时根目录时，即使进程被强制终止，父进程也能清理。
         with TemporaryDirectory(prefix="mem-lite-", dir=os.getenv("MEMLITE_TMP")) as temp:
-            snapshot = collect(Path(temp), revision)
+            if sys.argv[1:] == ["--basic"]:
+                from comparison.basic import SAMPLES, run_examples
+
+                vectors = SAMPLES.copy()
+                with reference_memory(Path(temp), vectors) as (memory, observe_state):
+                    examples = run_examples(memory, vectors)
+                    state = observe_state()
+                    if state["messages"] or state["llm"] or state["embed_batch"]:
+                        raise Incomplete("直写出现意外副作用")
+                snapshot = {"version": VERSION, "commit": revision, "examples": examples}
+            else:
+                snapshot = collect(Path(temp), revision)
             phase = "清理"
         if attempted:
             raise Incomplete("SDK 尝试网络连接")

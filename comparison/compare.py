@@ -28,13 +28,13 @@ class Difference(AssertionError):
         )
 
 
-def check_state(state, where):
+def check_state(state, where, fields=FIELDS):
     if (
         not isinstance(state, dict)
-        or set(state) != set(FIELDS)
+        or set(state) != set(fields)
         or any(type(n) is not int or n < 0 for n in state.values())
     ):
-        raise Incomplete(f"{where} 六项计数不完整或类型非法")
+        raise Incomplete(f"{where} 计数不完整或类型非法")
     return state
 
 
@@ -69,10 +69,13 @@ def check_snapshot(data):
         or data["commit"] != REVISION
     ):
         raise Incomplete("参考来源无法确认")
-    cases = data["cases"]
+    check_cases(data["cases"], NAMES, FIELDS)
+
+
+def check_cases(cases, names, state_fields):
     if not isinstance(cases, dict):
         raise Incomplete("缺少场景记录")
-    for i, name in enumerate(NAMES, 1):
+    for i, name in enumerate(names, 1):
         entry = cases.get(name)
         if not isinstance(entry, dict):
             raise Incomplete(f"缺少步骤 {i:02} {name}，最后连续完成 {i - 1:02}")
@@ -91,8 +94,8 @@ def check_snapshot(data):
                 or not all(isinstance(v, str) for v in error.values())
             ):
                 raise Incomplete(f"步骤 {i:02} 异常信息损坏")
-        check_state(entry.get("state"), name)
-    if len(cases) != len(NAMES):
+        check_state(entry.get("state"), name, state_fields)
+    if len(cases) != len(names):
         raise Incomplete("含有额外场景")
 
 
@@ -165,6 +168,10 @@ class Timeline:
 
 def normalize(records):
     """只在副本的已知身份字段建立别名。元数据和用户标识保持原值。"""
+    return normalize_cases(records, NAMES)
+
+
+def normalize_cases(records, names):
     result = deepcopy(records)
     ids = {}
     times = Timeline()
@@ -179,7 +186,7 @@ def normalize(records):
             ids[value] = f"id{len(ids) + 1}"
         row[key] = ids.get(value, f"未知引用({value})")
 
-    for name in NAMES:
+    for name in names:
         entry = result[name]
         rename(entry["input"], "memory_id")
         output = entry.get("output")
@@ -249,8 +256,12 @@ def _compare(step, method, expected, actual, path=()):
 def compare(expected, actual):
     check_snapshot(expected)
     check_snapshot(actual)
-    left, right = normalize(expected["cases"]), normalize(actual["cases"])
-    for step, (name, a, b) in enumerate(zip(NAMES, left, right), 1):
+    compare_cases(expected["cases"], actual["cases"], NAMES)
+
+
+def compare_cases(expected, actual, names):
+    left, right = normalize_cases(expected, names), normalize_cases(actual, names)
+    for step, (name, a, b) in enumerate(zip(names, left, right), 1):
         if name != a or name != b:
             raise Difference(step, "场景顺序", name, a if a != name else b)
         _compare(step, left[name]["method"], left[name], right[name])
