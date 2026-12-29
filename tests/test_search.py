@@ -98,3 +98,17 @@ def test_inclusive_boundary(stored, query, threshold):
     hits = m.search(QUERY, filters=U1, threshold=threshold)["results"]
     assert len(hits) == 1
     assert hits[0]["score"] == pytest.approx(threshold if threshold != 0.7 else 2**-0.5)
+
+
+def test_score_at_and_above_one(monkeypatch):
+    from mem_lite.models import SearchHit
+
+    m = Memory(embed=FixedEmbed())
+    m.add(A, **U1, infer=False)
+    record = m._store.records[0]
+    monkeypatch.setattr(m._store, "candidates", lambda *args: [SearchHit(record, x) for x in (1.0000001, 1, 0.9999999)])
+    hits = m.search(QUERY, filters=U1, threshold=1, explain=True)["results"]
+    assert [row["score"] for row in hits] == [1, 1]
+    details = hits[0]["score_details"]
+    assert details["raw_score"] == details["semantic_score"] == 1.0000001
+    assert details["final_score"] == 1

@@ -63,7 +63,7 @@ def observe(memory):
 
 
 @contextmanager
-def reference_memory(folder, vectors):
+def reference_memory(folder, vectors, *, restart_counts=None):
     # 在导入 SDK 之前隔离配置，避免读取已有记忆或写入个人目录。
     os.environ.update(MEM0_DIR=str(folder), MEM0_TELEMETRY="false", HOME=str(folder))
     import mem0
@@ -100,7 +100,12 @@ def reference_memory(folder, vectors):
         try:
             initial = check_state(observe(memory), "初始")
             print(INITIAL + json.dumps(initial), file=sys.stderr, flush=True)
-            if any(initial.values()):
+            if restart_counts is not None:
+                expected = dict.fromkeys(initial, 0)
+                expected.update(vectors=restart_counts[0], history=restart_counts[1])
+                if initial != expected:
+                    raise Incomplete(f"重启后计数异常 {initial}")
+            elif any(initial.values()):
                 raise Incomplete("初始状态不为空")
 
             def read_state():
@@ -142,7 +147,12 @@ def main():
         phase = "初始化与采集"
         # 父进程指定临时根目录时，即使进程被强制终止，父进程也能清理。
         with TemporaryDirectory(prefix="mem-lite-", dir=os.getenv("MEMLITE_TMP")) as temp:
-            if sys.argv[1:] == ["--basic"]:
+            if sys.argv[1:] == ["--persistent"]:
+                from comparison.persistent import restart_worker
+
+                snapshot = restart_worker(reference_memory)
+                snapshot.update(version=VERSION, commit=revision)
+            elif sys.argv[1:] == ["--basic"]:
                 from comparison.basic import SAMPLES, run_examples
 
                 vectors = SAMPLES.copy()

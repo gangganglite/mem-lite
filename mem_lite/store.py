@@ -1,13 +1,28 @@
-"""当前记忆与新增事件仅在本实例内有效。"""
+"""两种后端的公共协议与实例内实现。"""
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from itertools import islice
+from typing import Protocol
 
-from .models import AddEvent, MemoryRecord, Scope, SearchHit
+from .models import AddEvent, MemoryRecord, Scope, SearchHit, StoredItem
 from .scoring import cosine
 
 
+class Store(Protocol):
+    def check_metadata(self, extra: dict) -> None: ...
+    @property
+    def dimension(self) -> int | None: ...
+    def append(self, record: MemoryRecord, event: AddEvent) -> None: ...
+    def get(self, memory_id: str) -> StoredItem | None: ...
+    def list(self, scope: Scope, limit: int) -> Sequence[StoredItem]: ...
+    def candidates(self, scope: Scope, vector: tuple[float, ...], limit: int) -> Iterable[SearchHit]: ...
+    def close(self) -> None: ...
+
+
 class InMemoryStore:
+    def check_metadata(self, extra: dict) -> None:
+        pass
+
     def __init__(self):
         self.records: list[MemoryRecord] = []
         self.events: list[AddEvent] = []
@@ -34,3 +49,7 @@ class InMemoryStore:
         if limit:
             for record in self._matching(scope):
                 yield SearchHit(record, cosine(record.vector, vector))
+
+    def close(self) -> None:
+        self.records.clear()
+        self.events.clear()

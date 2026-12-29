@@ -2,7 +2,7 @@
 
 import hashlib
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -37,10 +37,9 @@ class Scope:
 
 
 @dataclass(frozen=True)
-class MemoryRecord:
+class StoredItem:
     id: str
     text: str
-    vector: tuple[float, ...]
     scope: Scope
     role: str
     actor_id: str | None
@@ -48,6 +47,11 @@ class MemoryRecord:
     hash: str
     created_at: str
     updated_at: str
+
+
+@dataclass(frozen=True)
+class MemoryRecord(StoredItem):
+    vector: tuple[float, ...]
 
     @classmethod
     def create(cls, text, vector, scope, role, actor_id, metadata):
@@ -74,6 +78,7 @@ class AddEvent:
     updated_at: str
     role: str
     actor_id: str | None
+    id: str = field(default_factory=lambda: str(uuid4()))
     old_memory: None = None
     event: str = "ADD"
 
@@ -84,5 +89,5 @@ class AddEvent:
 
 @dataclass(frozen=True)
 class SearchHit:
-    record: MemoryRecord
+    record: StoredItem
     score: float

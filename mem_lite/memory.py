@@ -2,10 +2,11 @@
 
 from collections.abc import Callable, Iterable
 from copy import deepcopy
+from pathlib import Path
 
-from .models import IDENTITIES, AddEvent, MemoryRecord, Scope
+from .models import IDENTITIES, AddEvent, MemoryRecord, Scope, StoredItem
 from .scoring import checked_vector, rank, score_details
-from .store import InMemoryStore
+from .store import InMemoryStore, Store
 
 RESERVED = {
     *IDENTITIES,
@@ -53,7 +54,7 @@ def _check_limit(top_k, extra, *, allow_zero):
         raise ValueError("top_k 必须是非负整数" if allow_zero else "top_k 必须是正整数")
 
 
-def _item(record: MemoryRecord) -> dict:
+def _item(record: StoredItem) -> dict:
     row = dict(
         id=record.id,
         memory=record.text,
@@ -70,14 +71,50 @@ def _item(record: MemoryRecord) -> dict:
 
 
 class Memory:
-    """实例内存储。embed(text, action) 在写入和检索时分别收到 add 和 search。"""
+    """传入 path 启用持久化。embed(text, action) 在写入和检索时分别收到 add 和 search。"""
 
-    def __init__(self, *, embed: Callable[[str, str], Iterable[float]]):
+    def __init__(self, *, embed: Callable[[str, str], Iterable[float]], path: str | Path | None = None):
         self._embed = embed
-        self._store = InMemoryStore()
+        self._closed = False
+        self._store: Store
+        if path is None:
+            self._store = InMemoryStore()
+        else:
+            if not isinstance(path, (str, Path)) or not path:
+                raise ValueError("path 应为非空路径")
+            try:
+                from .persistent import PersistentStore
+            except ImportError as exc:
+                raise ImportError("请安装 storage 可选依赖") from exc
+            self._store = PersistentStore(Path(path))
+
+    def _ensure_open(self):
+        if self._closed:
+            raise RuntimeError("Memory 已关闭")
+
+    def close(self) -> None:
+        if not self._closed:
+            self._closed = True
+            self._store.close()
+
+    def __enter__(self):
+        self._ensure_open()
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        try:
+            self.close()
+        except Exception as error:
+            if exc is None:
+                raise
+            exc.add_note(f"关闭存储时发生错误 {error!r}")
 
     def add(self, messages, *, user_id=None, agent_id=None, run_id=None, metadata=None, infer=True) -> dict:
-        """显式 infer=False 时逐条保存原文。向量生成中断时保留先前成功的记录。"""
+        """显式 infer=False 时逐条保存原文。向量生成中断时保留先前成功的记录。
+
+        对每条消息进行处理，并通过store.append添加到向量库和消息变更的库中。
+        """
+        self._ensure_open()
         ids = {"user_id": user_id, "agent_id": agent_id, "run_id": run_id}
         if all(v is None for v in ids.values()):
             raise ValidationError("请至少指定 user_id、agent_id 或 run_id")
@@ -88,6 +125,7 @@ class Memory:
             raise ValueError("metadata 应为字典")
         extra = {k: v for k, v in (metadata or {}).items() if k not in RESERVED}
 
+        self._store.check_metadata(extra)
         results = []
         for text, role, actor in _messages(messages):
             vector = checked_vector(self._embed(text, "add"), self._store.dimension)
@@ -99,17 +137,20 @@ class Memory:
 
     def get(self, memory_id: str) -> dict | None:
         """按编号直接读取。向最终用户展示前，调用方须核对归属。"""
+        self._ensure_open()
         record = self._store.get(memory_id)
         return dict(_item(record), score=None) if record else None
 
     def get_all(self, *, filters=None, top_k=20, **kwargs) -> dict:
         """列出同时符合所有指定身份的记录。"""
+        self._ensure_open()
         _check_limit(top_k, kwargs, allow_zero=False)
         scope = Scope.parse(filters)
         return {"results": [_item(record) for record in self._store.list(scope, top_k)]}
 
     def search(self, query: str, *, filters=None, top_k=20, threshold=0.1, explain=False, **kwargs) -> dict:
         """在指定范围内按余弦相似度检索。threshold 包含边界值。"""
+        self._ensure_open()
         _check_limit(top_k, kwargs, allow_zero=True)
         if type(threshold) not in (float, int) or not 0 <= threshold <= 1:
             raise ValueError("threshold 应为 0 到 1 之间的数")
@@ -120,7 +161,7 @@ class Memory:
         hits = self._store.candidates(scope, vector, top_k)
         results = []
         for hit in rank(hits, threshold, top_k):
-            row = dict(_item(hit.record), score=hit.score)
+            row = dict(_item(hit.record), score=min(hit.score, 1.0))
             if explain:
                 row["score_details"] = score_details(hit.score, threshold)
             results.append(row)

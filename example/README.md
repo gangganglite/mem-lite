@@ -1,10 +1,10 @@
-# mem-lite v0.1.0 使用示例
+# mem-lite v0.2.0 使用示例
 
-用同一个问题“拿铁要加糖吗？”观察两位用户各自的记忆。每个示例都新建一个 Memory 实例，互不依赖，退出后数据清空。只用 Python 3.11 标准库，无需模型密钥、数据库或 Mem0。
+用同一个问题“拿铁要加糖吗？”观察两位用户各自的记忆。前五个内存示例都新建一个 Memory 实例，互不依赖，退出后数据清空。只用 Python 3.11 标准库，无需模型密钥、数据库或 Mem0。
 
 ## 快速运行
 
-在仓库根目录执行以下命令，依次运行全部示例。
+在仓库根目录执行以下命令，依次运行五个内存示例。
 
 ```bash
 uv run --locked python -m example
@@ -43,3 +43,31 @@ uv run --locked python -m example
 - 直写要显式传 `infer=False`。写入时直接指定 `user_id`，列出或检索时使用 `filters={"user_id": "u1"}`。
 - `add`、`get_all` 和 `search` 在 `results` 中返回列表。只有 `get` 直接返回一条记录或 `None`。
 - `get` 只按 ID 定位。多用户应用在展示内容前需要核对归属。
+
+## 验证重启恢复
+
+从根目录依次运行三条命令，每条都会启动新进程。这里用二维固定向量，无需下载嵌入模型。
+
+```bash
+export DEMO_ROOT="$(mktemp -d)"
+uv run --locked --extra storage python -m example.persistent write "$DEMO_ROOT/fixed"
+uv run --locked --extra storage python -m example.persistent reopen-add "$DEMO_ROOT/fixed"
+uv run --locked --extra storage python -m example.persistent verify "$DEMO_ROOT/fixed"
+```
+
+第一次为甲写两次“喝咖啡不加糖”，得到两个不同的编号。第二次读取、查找并追加徒步。第三次只读。输出中的 ids 是当前编号，events 是用独立连接读到的新增事件，adds 是本进程对原文的编码次数，依次为 2、1、0。示例在数据目录旁保存核对文件，Memory 自身只从目录中的数据库恢复。
+
+## 用本地 BGE 试两句中文改写
+
+先按[验证指南第 4 节](../specs/003-persistent-memory/quickstart.md)准备本地分词器和 ONNX 权重，校验两个文件并设置 MEM_LITE_BGE_DIR。也可以复用已校验的模型目录。模型首次编码时加载到 CPU，不自动下载。另开数据目录，避免混用二维和 512 维向量。
+
+```bash
+uv run --locked --extra storage --extra bge python -m example.semantic write "$DEMO_ROOT/real" "$MEM_LITE_BGE_DIR"
+uv run --locked --extra storage --extra bge python -m example.semantic query "$DEMO_ROOT/real" "$MEM_LITE_BGE_DIR"
+```
+
+第二个进程用“拿铁要加糖吗？”和“平时怎么去上班？”提问。查看 answers 中的 expected、actual 和 score，核对是否分别找到第一条咖啡偏好和第三条通勤方式。首个问题的耗时包含本地模型加载。
+
+**数据管理**　每轮请用新的临时目录。用上下文管理器或 close 释放独占锁后再打开同一目录。模型改变时，即使新旧维度一致也应分开保存。若当前记忆已写入而历史提交失败，调用会报错，先按用户范围核实再决定是否重试。直接重试可能生成重复记忆。
+
+示例目录包含原文。确认不再需要后，只清理本轮创建的临时目录和核对文件。若模型也放在该目录，清理前先决定是否保留，勿删除另行配置的共享模型。

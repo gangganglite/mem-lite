@@ -130,3 +130,10 @@ def test_list_invalid(params):
     with pytest.raises(ValueError):
         m.get_all(**params)
     assert not embed.calls and not m._store.records and not m._store.events
+
+
+def test_distinct_event_ids():
+    m = Memory(embed=FixedEmbed())
+    for _ in range(2):
+        m.add(A, **U1, infer=False)
+    assert len({UUID(value) for event in m._store.events for value in (event.id, event.memory_id)}) == 4

@@ -18,7 +18,7 @@ def checked_vector(values, dimension: int | None) -> tuple[float, ...]:
     if not any(vector) or not all(map(math.isfinite, vector)):
         raise ValueError("vector 不能为空、全零或含非有限数")
     if dimension is not None and len(vector) != dimension:
-        raise ValueError(f"vector 维度应为 {dimension}")
+        raise ValueError(f"vector 维度应为 {dimension}，实际为 {len(vector)}")
     return vector
 
 
@@ -41,7 +41,7 @@ def cosine(left: tuple[float, ...], right: tuple[float, ...]) -> float:
 
 def rank(hits: Iterable[SearchHit], threshold: float, top_k: int) -> list[SearchHit]:
     eligible = [hit for hit in hits if hit.score >= threshold]
-    eligible.sort(key=lambda hit: hit.score, reverse=True)
+    eligible.sort(key=lambda hit: min(hit.score, 1.0), reverse=True)
     return eligible[:top_k]
 
 
@@ -52,6 +52,6 @@ def score_details(score: float, threshold: float) -> dict:
         "entity_boost": 0.0,
         "raw_score": score,
         "max_possible_score": 1.0,
-        "final_score": score,
+        "final_score": min(score, 1.0),
         "threshold": threshold,
     }

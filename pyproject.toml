@@ -1,6 +1,6 @@
 [project]
 name = "mem-lite"
-version = "0.0.1"
+version = "0.2.0"
 description = "面向 Agent 的长期记忆系统"
 requires-python = ">=3.11"
 dependencies = []
@@ -13,3 +13,11 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+
+[project.optional-dependencies]
+storage = ["qdrant-client==1.21.0"]
+bge = ["onnxruntime==1.23.2", "tokenizers==0.22.2", "numpy==2.4.6"]
+
+[tool.pytest.ini_options]
+markers = ["real_model: 使用本地 BGE 权重执行语义验收"]
+addopts = "-m 'not real_model'"
