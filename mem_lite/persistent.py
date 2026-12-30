@@ -9,7 +9,7 @@ from pathlib import Path
 from qdrant_client import QdrantClient, models
 
 from .history import History
-from .models import IDENTITIES, AddEvent, MemoryRecord, Scope, SearchHit, StoredItem
+from .models import IDENTITIES, HistoryEvent, MemoryRecord, Scope, SearchHit, StoredItem
 from .scoring import unit
 
 COLLECTION = "memories"
@@ -90,7 +90,7 @@ class PersistentStore:
         finally:
             self.client.close()
 
-    def append(self, record: MemoryRecord, event: AddEvent) -> None:
+    def append(self, record: MemoryRecord, event: HistoryEvent) -> None:
         point = _point(record)
         if self.dimension is None:
             size = len(record.vector)
@@ -100,6 +100,20 @@ class PersistentStore:
             self.dimension = size
         self.client.upsert(COLLECTION, points=[point], wait=True)
         self.history.append(event)
+
+    def replace(self, record: MemoryRecord, event: HistoryEvent) -> None:
+        self.client.upsert(COLLECTION, points=[_point(record)], wait=True, update_mode=models.UpdateMode.UPDATE_ONLY)
+        # UPDATE_ONLY 遇到缺失编号可以静默跳过。
+        if self.get(record.id) is None:
+            raise ValueError(f"记忆 {record.id} 不存在")
+        self.history.append(event)
+
+    def remove(self, memory_id: str, event: HistoryEvent) -> None:
+        self.client.delete(COLLECTION, points_selector=models.PointIdsList(points=[memory_id]), wait=True)
+        self.history.append(event)
+
+    def read_history(self, memory_id: str) -> list[HistoryEvent]:
+        return self.history.read_history(memory_id)
 
     def get(self, memory_id: str) -> StoredItem | None:
         if self.dimension is None:
@@ -121,7 +135,7 @@ class PersistentStore:
             COLLECTION,
             query=list(unit(vector)),
             query_filter=_filters(scope),
-            limit=max(4 * limit, 60),
+            limit=limit,
             with_payload=True,
             with_vectors=False,
         )

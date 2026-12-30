@@ -46,8 +46,8 @@ class BgeSmallZh:
     def __call__(self, text: str, action: str) -> tuple[float, ...]:
         if action == "search":
             text = INSTRUCTION + text.strip()
-        elif action != "add":
-            raise ValueError("action 仅支持 add 或 search")
+        elif action not in ("add", "update"):
+            raise ValueError("action 仅支持 add、update 或 search")
         if self._session is None:
             self._load()
         import numpy as np

@@ -52,7 +52,7 @@ BASIC_NAMES = NAMES[:17]
 LOCAL_FIELDS = ("vectors", "history", "embed")
 
 
-def collect_prefix():
+def collect_prefix(*, management=False):
     """只采集本地能实际观测的存量和调用。"""
     from mem_lite import Memory
 
@@ -64,27 +64,28 @@ def collect_prefix():
 
     if any(observe().values()):
         raise cmp.Incomplete("本地初始状态不为空")
-    return exercise_steps(memory, observe, lambda *args: None, STEPS[:17])
+    return exercise_steps(memory, observe, lambda *args: None, STEPS[: 25 if management else 17])
 
 
-def compare_prefix(baseline, actual):
-    """先验证完整来源，在副本上仅对齐前 17 步。"""
+def compare_prefix(baseline, actual, *, management=False):
+    """先验证完整来源，在副本上对齐前 17 或 25 步。"""
     cmp.check_snapshot(baseline)
     if tuple(baseline["cases"]) != NAMES:
         raise cmp.Incomplete("原始场景顺序不符")
-    cmp.check_cases(actual, BASIC_NAMES, LOCAL_FIELDS)
-    expected = deepcopy({key: baseline["cases"][key] for key in BASIC_NAMES})
+    names = NAMES[:25] if management else BASIC_NAMES
+    cmp.check_cases(actual, names, LOCAL_FIELDS)
+    expected = deepcopy({key: baseline["cases"][key] for key in names})
     observed = deepcopy(actual)
-    for key in BASIC_NAMES:
+    for key in names:
         state = expected[key]["state"]
         if any(state[k] for k in ("messages", "embed_batch", "llm")):
             raise cmp.Incomplete(f"{key} 超出直写对照范围")
         expected[key]["state"] = {k: state[k] for k in LOCAL_FIELDS}
-        if key in BASIC_NAMES[:3]:
+        if key in names[:3]:
             for side in (expected, observed):
                 if "error" in side[key] and not side[key]["error"].pop("message").strip():
                     raise cmp.Incomplete(f"{key} 缺少错误提示")
-    cmp.compare_cases(expected, observed, BASIC_NAMES)
+    cmp.compare_cases(expected, observed, names)
 
 
 def run_examples(memory, vectors):

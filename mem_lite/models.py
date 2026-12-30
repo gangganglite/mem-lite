@@ -54,6 +54,21 @@ class MemoryRecord(StoredItem):
     vector: tuple[float, ...]
 
     @classmethod
+    def revise(cls, old: StoredItem, text, vector, metadata):
+        return cls(
+            id=old.id,
+            scope=old.scope,
+            role=old.role,
+            actor_id=old.actor_id,
+            created_at=old.created_at,
+            updated_at=datetime.now(UTC).isoformat(),
+            text=text,
+            vector=vector,
+            metadata=deepcopy(metadata) or None,
+            hash=hashlib.md5(text.encode(), usedforsecurity=False).hexdigest(),
+        )
+
+    @classmethod
     def create(cls, text, vector, scope, role, actor_id, metadata):
         now = datetime.now(UTC).isoformat()
         return cls(
@@ -71,20 +86,41 @@ class MemoryRecord(StoredItem):
 
 
 @dataclass(frozen=True)
-class AddEvent:
+class HistoryEvent:
     memory_id: str
-    new_memory: str
+    old_memory: str | None
+    new_memory: str | None
+    event: str
     created_at: str
     updated_at: str
     role: str
     actor_id: str | None
+    is_deleted: bool = False
     id: str = field(default_factory=lambda: str(uuid4()))
-    old_memory: None = None
-    event: str = "ADD"
 
     @classmethod
-    def from_record(cls, record: MemoryRecord):
-        return cls(record.id, record.text, record.created_at, record.updated_at, record.role, record.actor_id)
+    def add(cls, record: MemoryRecord):
+        return cls(
+            record.id, None, record.text, "ADD", record.created_at, record.updated_at, record.role, record.actor_id
+        )
+
+    @classmethod
+    def update(cls, old: StoredItem, new: MemoryRecord):
+        return cls(old.id, old.text, new.text, "UPDATE", old.created_at, new.updated_at, old.role, old.actor_id)
+
+    @classmethod
+    def delete(cls, old: StoredItem):
+        return cls(
+            old.id,
+            old.text,
+            None,
+            "DELETE",
+            old.created_at,
+            datetime.now(UTC).isoformat(),
+            old.role,
+            old.actor_id,
+            is_deleted=True,
+        )
 
 
 @dataclass(frozen=True)

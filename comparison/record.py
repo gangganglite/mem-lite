@@ -147,7 +147,11 @@ def main():
         phase = "初始化与采集"
         # 父进程指定临时根目录时，即使进程被强制终止，父进程也能清理。
         with TemporaryDirectory(prefix="mem-lite-", dir=os.getenv("MEMLITE_TMP")) as temp:
-            if sys.argv[1:] == ["--persistent"]:
+            if sys.argv[1:] == ["--management"]:
+                from comparison.management import worker
+
+                snapshot = {"version": VERSION, "commit": revision, "result": worker(reference_memory)}
+            elif sys.argv[1:] == ["--persistent"]:
                 from comparison.persistent import restart_worker
 
                 snapshot = restart_worker(reference_memory)

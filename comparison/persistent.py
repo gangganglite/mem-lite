@@ -12,7 +12,7 @@ def identity(item):
     return {key: item[key] for key in ("id", "memory", "created_at", "updated_at")}
 
 
-def collect_prefix(path):
+def collect_prefix(path, *, management=False):
     import sqlite3
     from contextlib import closing
 
@@ -38,7 +38,7 @@ def collect_prefix(path):
 
         if any(observe().values()):
             raise ValueError("对照初始状态必须为空")
-        return exercise_steps(memory, observe, lambda *args: None, STEPS[:17])
+        return exercise_steps(memory, observe, lambda *args: None, STEPS[: 25 if management else 17])
 
 
 def examples(path):

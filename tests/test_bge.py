@@ -23,6 +23,9 @@ def test_lazy_and_missing(monkeypatch, tmp_path):
         assert len(m.get_all(filters=U1)["results"]) == 1
         with pytest.raises(RuntimeError, match="文件"):
             m.search(QUERY, filters=U1)
+        with pytest.raises(RuntimeError, match="文件"):
+            m.update(row["id"], metadata={"k": 1})
+        assert m._store.history.connection.execute("SELECT COUNT(*) FROM history").fetchone() == (1,)
         assert m.get(row["id"])["memory"] == A
 
 
@@ -55,6 +58,10 @@ def test_local_model(tmp_path, monkeypatch):
     text = A * 500
     with Memory(embed=encoder) as m:
         assert m.add(text, **U1, infer=False)["results"][0]["memory"] == text
+    encoder(text, "update")
+    assert tokenizer.encode.call_args.args == (text,)
+    with pytest.raises(ValueError):
+        encoder(text, "unknown")
     result = encoder(" q ", "search")
     assert result[:2] == pytest.approx([0.6, 0.8]) and not any(result[2:])
     assert tokenizer.encode.call_args_list[0].args == (text,)
